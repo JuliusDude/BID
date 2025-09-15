@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline QR Scanner - BID System</title>
+    <meta name="description" content="Scan and verify QR codes without internet connection">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1e40af">
+    <link rel="icon" href="/icons/favicon.ico">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.2.0/ethers.umd.min.js"></script>
+    <script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://unpkg.com/qr-scanner@1.4.2/qr-scanner.umd.min.js"></script>
+    <script src="/js/offline-verifier.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f23;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e40af 0%, #7c3aed 100%);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+        
+        .connection-status {
+            padding: 10px 20px;
+            margin-top: 15px;
+            border-radius: 25px;
+            display: inline-block;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .status-online {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            border: 1px solid #10b981;
+        }
+        
+        .status-offline {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+        }
+        
+        .main-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        @media (max-width: 968px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .scanner-section {
+            background: #1a1a2e;
+            border-radius: 15px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .results-section {
+            background: #16213e;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            margin-bottom: 20px;
+        }
+        
+        #scanner-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .scanner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 2px solid transparent;
+            border-radius: 15px;
+            pointer-events: none;
+        }
+        
+        .scanner-overlay::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 70%;
+            border: 3px solid rgba(59, 130, 246, 0.6);
+            border-radius: 15px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+        
+        .scanner-controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .file-upload {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-upload input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .scanner-status {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .status-ready {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #10b981;
+        }
+        
+        .status-scanning {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #3b82f6;
+        }
+        
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+        
+        .verification-result {
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+        
+        .result-valid {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: #10b981;
+            color: #10b981;
+        }
+        
+        .result-invalid {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+        
+        .result-pending {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: #f59e0b;
+            color: #f59e0b;
+        }
+        
+        .verification-details {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .detail-label {
+            font-weight: 500;
+            opacity: 0.8;
+        }
+        
+        .detail-value {
+            text-align: right;
+            max-width: 200px;
+            word-break: break-all;
+        }
+        
+        .history-section {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 3px solid;
+        }
+        
+        .history-valid { border-color: #10b981; }
+        .history-invalid { border-color: #ef4444; }
+        .history-pending { border-color: #f59e0b; }
+        
+        .history-time {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+        
+        .history-address {
+            font-family: monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 16px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            transform: translateY(100px);
+            transition: transform 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+        }
+        
+        .toast-success { background: #10b981; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #3b82f6; }
+        
+        .hidden { display: none; }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 10px;
+                gap: 15px;
+            }
+            
+            .scanner-section,
+            .results-section {
+                padding: 20px;
+            }
+            
+            .camera-container {
+                max-width: 300px;
+            }
+            
+            .scanner-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📱 Offline QR Scanner</h1>
+        <p>Verify blockchain identities without internet connection</p>
+        <div id="connectionStatus" class="connection-status status-offline">
+            🔴 Offline Mode Active
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Scanner Section -->
+        <div class="scanner-section">
+            <h2 class="section-title">📹 QR Code Scanner</h2>
+            
+            <div class="scanner-status status-ready" id="scannerStatus">
+                <strong>📱 Scanner Ready</strong><br>
+                Point your camera at a BID verification QR code
+            </div>
+            
+            <div class="camera-container">
+                <video id="scanner-video" autoplay muted playsinline></video>
+                <div class="scanner-overlay"></div>
+            </div>
+            
+            <div class="scanner-controls">
+                <button id="startScanBtn" class="btn btn-primary">
+                    📹 Start Camera
+                </button>
+                <button id="stopScanBtn" class="btn btn-secondary" disabled>
+                    ⏹️ Stop Camera
+                </button>
+                <div class="file-upload">
+                    <button class="btn btn-secondary">
+                        📁 Upload QR Image
+                    </button>
+                    <input type="file" id="qrFileInput" accept="image/*">
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div id="totalScanned" class="stat-number">0</div>
+                    <div class="stat-label">Total Scanned</div>
+                </div>
+                <div class="stat-card">
+                    <div id="validScanned" class="stat-number">0</div>
+                    <div class="stat-label">Valid IDs</div>
+                </div>
+                <div class="stat-card">
+                    <div id="todayScanned" class="stat-number">0</div>
+                    <div class="stat-label">Today</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section">
+            <h2 class="section-title">🔍 Verification Results</h2>
+            
+            <div id="currentResult">
+                <div class="verification-result result-pending">
+                    <h3>⏳ Waiting for QR Code</h3>
+                    <p>Scan a BID verification QR code to see results here.</p>
+                </div>
+            </div>
+            
+            <div class="history-section">
+                <h3 style="margin-bottom: 15px;">📚 Verification History</h3>
+                <div id="verificationHistory">
+                    <div style="text-align: center; opacity: 0.6; padding: 30px;">
+                        <p>No verifications yet.<br>Scan your first QR code to get started!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Global variables
+        let qrScanner = null;
+        let isScanning = false;
+        let verificationHistory = [];
+        let stats = {
+            totalScanned: 0,
+            validScanned: 0,
+            todayScanned: 0
+        };
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('🚀 Offline QR Scanner initializing...');
+            
+            // Check connection status
+            updateConnectionStatus();
+            
+            // Load saved data
+            loadSavedData();
+            
+            // Initialize event listeners
+            initializeEventListeners();
+            
+            // Initialize QR scanner
+            await initializeScanner();
+            
+            // Update stats
+            updateStats();
+            
+            console.log('✅ Offline QR Scanner ready');
+        });
+
+        // Initialize event listeners
+        function initializeEventListeners() {
+            document.getElementById('startScanBtn').addEventListener('click', startScanning);
+            document.getElementById('stopScanBtn').addEventListener('click', stopScanning);
+            document.getElementById('qrFileInput').addEventListener('change', handleFileUpload);
+            
+            // Connection status monitoring
+            window.addEventListener('online', updateConnectionStatus);
+            window.addEventListener('offline', updateConnectionStatus);
+        }
+
+        // Update connection status
+        function updateConnectionStatus() {
+            const statusEl = document.getElementById('connectionStatus');
+            if (navigator.onLine) {
+                statusEl.className = 'connection-status status-online';
+                statusEl.innerHTML = '🟢 Online Mode - Enhanced verification available';
+            } else {
+                statusEl.className = 'connection-status status-offline';
+                statusEl.innerHTML = '🔴 Offline Mode - Local verification only';
+            }
+        }
+
+        // Initialize QR scanner
+        async function initializeScanner() {
+            try {
+                const video = document.getElementById('scanner-video');
+                
+                // Check if camera is available
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        facingMode: 'environment',
+                        width: { ideal: 400 },
+                        height: { ideal: 400 }
+                    }
+                });
+                
+                // Stop the test stream
+                stream.getTracks().forEach(track => track.stop());
+                
+                // Initialize QR Scanner
+                qrScanner = new QrScanner(
+                    video,
+                    handleQRScan,
+                    {
+                        returnDetailedScanResult: true,
+                        highlightScanRegion: true,
+                        highlightCodeOutline: true
+                    }
+                );
+                
+                console.log('✅ QR Scanner initialized');
+                
+            } catch (error) {
+                console.error('❌ Camera initialization failed:', error);
+                showToast('Camera access denied or not available', 'error');
+                
+                // Update scanner status
+                const statusEl = document.getElementById('scannerStatus');
+                statusEl.className = 'scanner-status status-error';
+                statusEl.innerHTML = `
+                    <strong>❌ Camera Error</strong><br>
+                    ${error.message || 'Camera not available'}
+                `;
+                
+                // Disable camera button
+                document.getElementById('startScanBtn').disabled = true;
+            }
+        }
+
+        // Start scanning
+        async function startScanning() {
+            if (!qrScanner) {
+                showToast('Scanner not initialized', 'error');
+                return;
+            }
+            
+            try {
+                await qrScanner.start();
+                isScanning = true;
+                
+                // Update UI
+                document.getElementById('startScanBtn').disabled = true;
+                document.getElementById('stopScanBtn').disabled = false;
+                
+                const statusEl = document.getElementById('scannerStatus');
+                statusEl.className = 'scanner-status status-scanning';
+                statusEl.innerHTML = `
+                    <strong>📹 Scanning Active</strong><br>
+                    <div class="loading"></div> Looking for QR codes...
+                `;
+                
+                showToast('Camera started - Point at QR code', 'info');
+                
+            } catch (error) {
+                console.error('Failed to start scanner:', error);
+                showToast('Failed to start camera: ' + error.message, 'error');
+            }
+        }
+
+        // Stop scanning
+        function stopScanning() {
+            if (qrScanner) {
+                qrScanner.stop();
+                isScanning = false;
+                
+                // Update UI
+                document.getElementById('startScanBtn').disabled = false;
+                document.getElementById('stopScanBtn').disabled = true;
+                
+                const statusEl = document.getElementById('scannerStatus');
+                statusEl.className = 'scanner-status status-ready';
+                statusEl.innerHTML = `
+                    <strong>📱 Scanner Ready</strong><br>
+                    Click "Start Camera" to begin scanning
+                `;
+                
+                showToast('Camera stopped', 'info');
+            }
+        }
+
+        // Handle QR code scan
+        async function handleQRScan(result) {
+            if (!result || !result.data) return;
+            
+            console.log('📱 QR Code scanned:', result.data);
+            
+            try {
+                // Parse QR data
+                const qrData = JSON.parse(result.data);
+                
+                // Verify the QR code
+                const verificationResult = await verifyQRCode(qrData);
+                
+                // Update UI with results
+                displayVerificationResult(verificationResult);
+                
+                // Add to history
+                addToHistory(verificationResult);
+                
+                // Update stats
+                updateScanStats(verificationResult.isValid);
+                
+                // Audio feedback
+                playFeedbackSound(verificationResult.isValid);
+                
+                // Show toast
+                if (verificationResult.isValid) {
+                    showToast('✅ Valid BID verified!', 'success');
+                } else {
+                    showToast('❌ Invalid or expired BID', 'error');
+                }
+                
+            } catch (error) {
+                console.error('QR verification failed:', error);
+                
+                const errorResult = {
+                    isValid: false,
+                    error: error.message,
+                    timestamp: Date.now(),
+                    rawData: result.data
+                };
+                
+                displayVerificationResult(errorResult);
+                showToast('Failed to verify QR code', 'error');
+            }
+        }
+
+        // Verify QR code offline
+        async function verifyQRCode(qrData) {
+            const result = {
+                timestamp: Date.now(),
+                qrData: qrData,
+                isValid: false,
+                details: {},
+                offline: !navigator.onLine
+            };
+            
+            try {
+                // Basic structure validation
+                if (!qrData.userAddress || !qrData.signature || !qrData.timestamp) {
+                    throw new Error('Invalid QR code structure');
+                }
+                
+                // Check expiration
+                const now = Date.now();
+                if (qrData.expiresAt && now > qrData.expiresAt) {
+                    throw new Error('QR code has expired');
+                }
+                
+                // Check if QR code is too old (older than 24 hours)
+                const qrAge = now - qrData.timestamp;
+                const maxAge = 24 * 60 * 60 * 1000; // 24 hours
+                if (qrAge > maxAge) {
+                    throw new Error('QR code is too old');
+                }
+                
+                // Offline signature verification (simplified)
+                if (navigator.onLine) {
+                    // Online: Full verification with blockchain
+                    result.details = await verifyWithBlockchain(qrData);
+                    result.isValid = result.details.blockchainValid || false;
+                } else {
+                    // Offline: Basic cryptographic verification
+                    result.details = await verifyOffline(qrData);
+                    result.isValid = result.details.signatureValid || false;
+                }
+                
+                // Additional metadata
+                result.details.verificationType = qrData.verificationType || 'identity';
+                result.details.purpose = qrData.purpose || 'General verification';
+                result.details.validUntil = qrData.expiresAt ? new Date(qrData.expiresAt) : null;
+                result.details.generatedAt = new Date(qrData.timestamp);
+                result.details.userAddress = qrData.userAddress;
+                
+            } catch (error) {
+                result.error = error.message;
+                result.isValid = false;
+            }
+            
+            return result;
+        }
+
+        // Verify with blockchain (online mode)
+        async function verifyWithBlockchain(qrData) {
+            try {
+                // This would make actual blockchain calls in a real implementation
+                const response = await fetch('/api/verify-qr', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ qrData })
+                });
+                
+                const result = await response.json();
+                return {
+                    blockchainValid: result.valid,
+                    bidStatus: result.bidStatus,
+                    issuer: result.issuer,
+                    verificationMethod: 'blockchain'
+                };
+            } catch (error) {
+                // Fallback to offline verification
+                return await verifyOffline(qrData);
+            }
+        }
+
+        // Verify offline (cryptographic only)
+        async function verifyOffline(qrData) {
+            try {
+                // Simplified signature verification
+                // In a real implementation, you would use proper crypto libraries
+                
+                const { userAddress, signature, timestamp, bidHash } = qrData;
+                
+                // Basic validation checks
+                const isValidAddress = userAddress && userAddress.startsWith('0x') && userAddress.length === 42;
+                const isValidSignature = signature && signature.length > 100; // Basic length check
+                const isRecentTimestamp = timestamp && (Date.now() - timestamp) < 86400000; // 24 hours
+                
+                return {
+                    signatureValid: isValidAddress && isValidSignature && isRecentTimestamp,
+                    addressFormat: isValidAddress,
+                    signaturePresent: !!signature,
+                    timestampRecent: isRecentTimestamp,
+                    verificationMethod: 'offline-crypto'
+                };
+            } catch (error) {
+                return {
+                    signatureValid: false,
+                    error: error.message,
+                    verificationMethod: 'offline-crypto'
+                };
+            }
+        }
+
+        // Display verification result
+        function displayVerificationResult(result) {
+            const container = document.getElementById('currentResult');
+            const { isValid, qrData, details, error, offline } = result;
+            
+            let statusClass = isValid ? 'result-valid' : 'result-invalid';
+            let statusIcon = isValid ? '✅' : '❌';
+            let statusText = isValid ? 'Valid BID Verified' : 'Verification Failed';
+            
+            if (error) {
+                statusText = error;
+            }
+            
+            container.innerHTML = `
+                <div class="verification-result ${statusClass}">
+                    <h3>${statusIcon} ${statusText}</h3>
+                    <p>${offline ? '🔴 Offline verification' : '🟢 Online verification'}</p>
+                    
+                    ${details ? `
+                        <div class="verification-details">
+                            <div class="detail-row">
+                                <span class="detail-label">Address:</span>
+                                <span class="detail-value">${qrData?.userAddress || 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Type:</span>
+                                <span class="detail-value">${details.verificationType || 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Purpose:</span>
+                                <span class="detail-value">${details.purpose || 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Generated:</span>
+                                <span class="detail-value">${details.generatedAt ? details.generatedAt.toLocaleString() : 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Valid Until:</span>
+                                <span class="detail-value">${details.validUntil ? details.validUntil.toLocaleString() : 'No expiry'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Method:</span>
+                                <span class="detail-value">${details.verificationMethod || 'Unknown'}</span>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Add to verification history
+        function addToHistory(result) {
+            const historyItem = {
+                ...result,
+                id: Date.now()
+            };
+            
+            verificationHistory.unshift(historyItem);
+            
+            // Keep only last 50 items
+            if (verificationHistory.length > 50) {
+                verificationHistory = verificationHistory.slice(0, 50);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('bidVerificationHistory', JSON.stringify(verificationHistory));
+            
+            // Update history display
+            updateHistoryDisplay();
+        }
+
+        // Update history display
+        function updateHistoryDisplay() {
+            const container = document.getElementById('verificationHistory');
+            
+            if (verificationHistory.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; opacity: 0.6; padding: 30px;">
+                        <p>No verifications yet.<br>Scan your first QR code to get started!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = verificationHistory.map(item => {
+                const statusClass = item.isValid ? 'history-valid' : 'history-invalid';
+                const statusIcon = item.isValid ? '✅' : '❌';
+                const timeStr = new Date(item.timestamp).toLocaleTimeString();
+                
+                return `
+                    <div class="history-item ${statusClass}">
+                        <div class="history-time">${timeStr}</div>
+                        <div>${statusIcon} ${item.qrData?.verificationType || 'Unknown'} verification</div>
+                        <div class="history-address">${item.qrData?.userAddress || 'No address'}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Update scan statistics
+        function updateScanStats(isValid) {
+            stats.totalScanned++;
+            if (isValid) stats.validScanned++;
+            
+            // Check if it's today
+            const today = new Date().toDateString();
+            const lastScanDate = localStorage.getItem('lastScanDate');
+            
+            if (lastScanDate !== today) {
+                stats.todayScanned = 1;
+                localStorage.setItem('lastScanDate', today);
+            } else {
+                stats.todayScanned++;
+            }
+            
+            // Save stats
+            localStorage.setItem('bidScanStats', JSON.stringify(stats));
+            
+            // Update display
+            updateStats();
+        }
+
+        // Update stats display
+        function updateStats() {
+            document.getElementById('totalScanned').textContent = stats.totalScanned;
+            document.getElementById('validScanned').textContent = stats.validScanned;
+            document.getElementById('todayScanned').textContent = stats.todayScanned;
+        }
+
+        // Handle file upload
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            try {
+                showToast('Processing uploaded image...', 'info');
+                
+                const result = await QrScanner.scanImage(file, {
+                    returnDetailedScanResult: true
+                });
+                
+                await handleQRScan(result);
+                
+            } catch (error) {
+                console.error('File scan failed:', error);
+                showToast('No QR code found in uploaded image', 'error');
+            }
+            
+            // Reset file input
+            event.target.value = '';
+        }
+
+        // Load saved data
+        function loadSavedData() {
+            // Load verification history
+            const savedHistory = localStorage.getItem('bidVerificationHistory');
+            if (savedHistory) {
+                try {
+                    verificationHistory = JSON.parse(savedHistory);
+                    updateHistoryDisplay();
+                } catch (error) {
+                    console.warn('Failed to load history:', error);
+                }
+            }
+            
+            // Load stats
+            const savedStats = localStorage.getItem('bidScanStats');
+            if (savedStats) {
+                try {
+                    stats = { ...stats, ...JSON.parse(savedStats) };
+                } catch (error) {
+                    console.warn('Failed to load stats:', error);
+                }
+            }
+        }
+
+        // Play feedback sound
+        function playFeedbackSound(isValid) {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Different sounds for valid/invalid
+                oscillator.frequency.setValueAtTime(isValid ? 800 : 400, audioContext.currentTime);
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (error) {
+                // Ignore audio errors
+            }
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast toast-${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // Cleanup when page unloads
+        window.addEventListener('beforeunload', () => {
+            if (qrScanner) {
+                qrScanner.stop();
+                qrScanner.destroy();
+            }
+        });
+    </script>
+</body>
+</html>

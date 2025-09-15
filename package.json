@@ -1,0 +1,31 @@
+{
+  "name": "bid-system",
+  "version": "2.0.0",
+  "description": "Blockchain Identity Verification System with Offline QR Support",
+  "main": "index.js",
+  "scripts": {
+    "compile": "npx hardhat compile",
+    "deploy": "npx hardhat run scripts/deploy.js --network amoy",
+    "deploy:local": "npx hardhat run scripts/deploy.js --network localhost",
+    "test": "npx hardhat test",
+    "node": "npx hardhat node",
+    "verify": "npx hardhat verify --network amoy",
+    "serve:frontend": "node scripts/serve-frontend.js",
+    "serve:pwa": "node scripts/serve-frontend.js --https"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.4",
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "hardhat": "^2.17.1"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^4.9.0",
+    "@walletconnect/web3-provider": "^1.8.0",
+    "crypto-js": "^4.2.0",
+    "dotenv": "^16.3.1",
+    "ethers": "^6.15.0",
+    "jsqr": "^1.4.0",
+    "qr-scanner": "^1.4.2",
+    "qrcode": "^1.5.3"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "name": "BID System - Blockchain Identity Verifier",
+  "short_name": "BID Verifier",
+  "description": "Privacy-preserving blockchain identity verification with offline QR scanning",
+  "version": "2.0.0",
+  "manifest_version": 2,
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#1e40af",
+  "background_color": "#ffffff",
+  "scope": "/",
+  "lang": "en",
+  "categories": ["utilities", "security", "blockchain"],
+  "icons": [
+    {
+      "src": "icons/icon-72x72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "icons/icon-96x96.png", 
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "icons/icon-128x128.png",
+      "sizes": "128x128", 
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "icons/icon-144x144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "icons/icon-152x152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "icons/icon-384x384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "icons/icon-512x512.png",
+      "sizes": "512x512", 
+      "type": "image/png",
+      "purpose": "maskable any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "BID System Desktop Interface"
+    },
+    {
+      "src": "screenshots/mobile.png", 
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "BID System Mobile Interface"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Verify Identity",
+      "short_name": "Verify",
+      "description": "Scan QR code to verify identity offline",
+      "url": "/offline.html",
+      "icons": [
+        {
+          "src": "icons/verify-icon.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Generate QR",
+      "short_name": "Generate", 
+      "description": "Generate QR code for your identity",
+      "url": "/user.html",
+      "icons": [
+        {
+          "src": "icons/generate-icon.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Issue BID",
+      "short_name": "Issue",
+      "description": "Issue new blockchain identity (Government)",
+      "url": "/issuer.html", 
+      "icons": [
+        {
+          "src": "icons/issue-icon.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ],
+  "related_applications": [],
+  "prefer_related_applications": false,
+  "protocol_handlers": [
+    {
+      "protocol": "web+bid",
+      "url": "/verify?data=%s"
+    }
+  ],
+  "edge_side_panel": {
+    "preferred_width": 400
+  }
+}

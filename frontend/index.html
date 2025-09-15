@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BID System - Blockchain Identity Verification</title>
+    <meta name="description" content="Privacy-preserving blockchain identity verification with offline QR scanning">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1e40af">
+    <link rel="icon" href="/icons/favicon.ico">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto 30px;
+            line-height: 1.6;
+        }
+        
+        .version-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-bottom: 30px;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        
+        .feature-card {
+            background: rgba(255,255,255,0.95);
+            color: #333;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .feature-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+        }
+        
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #1e40af;
+        }
+        
+        .feature-card p {
+            color: #6b7280;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 15px 30px;
+            background: #1e40af;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: background 0.3s ease;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .btn:hover {
+            background: #1e3a8a;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .status-section {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+        
+        .status-online {
+            background: rgba(16, 185, 129, 0.2);
+            border: 2px solid #10b981;
+        }
+        
+        .status-offline {
+            background: rgba(239, 68, 68, 0.2);
+            border: 2px solid #ef4444;
+        }
+        
+        .pwa-section {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .install-button {
+            background: #10b981;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 1rem;
+            display: none;
+        }
+        
+        .install-button:hover {
+            background: #059669;
+        }
+        
+        .demo-section {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 40px;
+            margin-top: 40px;
+            text-align: center;
+        }
+        
+        .demo-addresses {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .demo-address {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            opacity: 0.8;
+        }
+        
+        .footer a {
+            color: white;
+            text-decoration: none;
+        }
+        
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .feature-card {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-nav">
+  <button onclick="location.href='/index.html'">Home</button>
+  <button onclick="location.href='/user.html'">Citizen Dashboard</button>
+  <button onclick="location.href='/issuer.html'">Government Portal</button>
+  <button onclick="location.href='/verifier.html'">Online Verifier</button>
+  <button onclick="location.href='/offline.html'">Offline Scanner</button>
+</div>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 BID System</h1>
+            <div class="version-badge">v2.0.0 - Now with Offline QR Verification</div>
+            <p>
+                Privacy-preserving blockchain identity verification with offline QR scanning.
+                Verify identities without revealing personal data or requiring internet connection.
+            </p>
+        </div>
+
+        <!-- Connection Status -->
+        <div class="status-section">
+            <div id="connectionStatus" class="connection-status status-offline">
+                🔴 Checking connection...
+            </div>
+            <p>The system works both online and offline for maximum accessibility.</p>
+        </div>
+
+        <!-- PWA Installation -->
+        <div class="pwa-section">
+            <h2>📱 Install as Mobile App</h2>
+            <p>Install BID System on your device for offline access and faster loading.</p>
+            <button id="installButton" class="install-button">
+                📱 Install App
+            </button>
+            <div id="installInstructions" style="margin-top: 15px; display: none;">
+                <p><strong>To install manually:</strong></p>
+                <p>• Chrome/Edge: Click the install button in the address bar</p>
+                <p>• Safari: Tap share → Add to Home Screen</p>
+                <p>• Firefox: Add to Home Screen from menu</p>
+            </div>
+        </div>
+
+        <!-- Main Features -->
+        <div class="features-grid">
+            <!-- Citizens -->
+            <div class="feature-card">
+                <span class="feature-icon">👤</span>
+                <h3>For Citizens</h3>
+                <p>Generate QR codes to prove your identity without revealing personal data. Perfect for age verification, employment checks, and more.</p>
+                <a href="/user.html" class="btn">Generate QR Code</a>
+            </div>
+
+            <!-- Businesses/Verifiers -->
+            <div class="feature-card">
+                <span class="feature-icon">📱</span>
+                <h3>For Businesses</h3>
+                <p>Scan QR codes offline to verify customer identities instantly. No internet required, complete privacy protection.</p>
+                <a href="/offline.html" class="btn">Offline Scanner</a>
+                <a href="/verifier.html" class="btn btn-secondary" style="margin-left: 10px;">Online Verifier</a>
+            </div>
+
+            <!-- Government -->
+            <div class="feature-card">
+                <span class="feature-icon">🏛️</span>
+                <h3>For Government</h3>
+                <p>Issue blockchain identity documents that citizens can use for verification without compromising privacy.</p>
+                <a href="/issuer.html" class="btn">Issue BIDs</a>
+            </div>
+        </div>
+
+        <!-- Demo Section -->
+        <div class="demo-section">
+            <h2>🧪 Demo & Testing</h2>
+            <p>Try the system with these pre-configured demo addresses:</p>
+            
+            <div class="demo-addresses">
+                <div class="demo-address">
+                    <strong>Alice:</strong><br>
+                    0x742d35Cc6634C0532925a3b8D5dFcDaEec7BEA50
+                </div>
+                <div class="demo-address">
+                    <strong>Bob:</strong><br>
+                    0x8ba1f109551bD432803012645Ac136c7136BB53F
+                </div>
+                <div class="demo-address">
+                    <strong>Charlie:</strong><br>
+                    0xdD2FD4581271e230360230F9337D5c0430Bf44C0
+                </div>
+            </div>
+            
+            <p style="margin-top: 20px;">
+                <strong>Test Flow:</strong><br>
+                1. Government issues BIDs using issuer.html<br>
+                2. Citizens generate QR codes using user.html<br>
+                3. Businesses verify QR codes using offline.html<br>
+            </p>
+        </div>
+
+        <!-- Key Features -->
+        <div style="background: rgba(255,255,255,0.1); border-radius: 20px; padding: 40px; margin-top: 30px;">
+            <h2 style="text-align: center; margin-bottom: 30px;">🚀 Key Features</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem;">🔒</div>
+                    <h4>Zero Knowledge</h4>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Prove identity without revealing personal data</p>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem;">📱</div>
+                    <h4>Offline First</h4>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Works without internet connection</p>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem;">⚡</div>
+                    <h4>Instant Verification</h4>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">QR codes verify in milliseconds</p>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem;">🌍</div>
+                    <h4>Global Standard</h4>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Blockchain-based identity system</p>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem;">🛡️</div>
+                    <h4>GDPR Compliant</h4>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Minimal data exposure</p>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem;">📲</div>
+                    <h4>PWA Ready</h4>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Install as mobile app</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>&copy; 2025 BID System v2.0.0 | 
+                <a href="https://github.com/bid-system" target="_blank">GitHub</a> | 
+                <a href="/docs" target="_blank">Documentation</a> |
+                Built for Privacy & Security
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // PWA Installation
+        let deferredPrompt;
+        const installButton = document.getElementById('installButton');
+        const installInstructions = document.getElementById('installInstructions');
+
+        // Check connection status
+        function updateConnectionStatus() {
+            const statusEl = document.getElementById('connectionStatus');
+            if (navigator.onLine) {
+                statusEl.className = 'connection-status status-online';
+                statusEl.innerHTML = '🟢 Online - Full blockchain verification available';
+            } else {
+                statusEl.className = 'connection-status status-offline';
+                statusEl.innerHTML = '🔴 Offline - Local verification only';
+            }
+        }
+
+        // PWA installation prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installButton.style.display = 'inline-block';
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                    installButton.style.display = 'none';
+                }
+                deferredPrompt = null;
+            } else {
+                // Show manual installation instructions
+                installInstructions.style.display = 'block';
+                installButton.textContent = 'Installation Instructions';
+                installButton.disabled = true;
+            }
+        });
+
+        // Service Worker registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', async () => {
+                try {
+                    await navigator.serviceWorker.register('/service-worker.js');
+                    console.log('✅ Service Worker registered');
+                } catch (error) {
+                    console.warn('❌ Service Worker registration failed:', error);
+                }
+            });
+        }
+
+        // Connection status monitoring
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+        window.addEventListener('load', updateConnectionStatus);
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🚀 BID System v2.0.0 initialized');
+            updateConnectionStatus();
+            
+            // Check if running in standalone mode (installed PWA)
+            if (window.matchMedia('(display-mode: standalone)').matches || 
+                window.navigator.standalone === true) {
+                console.log('📱 Running as installed PWA');
+                installButton.style.display = 'none';
+            }
+        });
+
+        // Demo address copying
+        document.querySelectorAll('.demo-address').forEach(address => {
+            address.style.cursor = 'pointer';
+            address.addEventListener('click', () => {
+                const addressText = address.textContent.split('\n')[1].trim();
+                navigator.clipboard.writeText(addressText).then(() => {
+                    address.style.background = 'rgba(16, 185, 129, 0.3)';
+                    setTimeout(() => {
+                        address.style.background = 'rgba(0,0,0,0.2)';
+                    }, 1000);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
